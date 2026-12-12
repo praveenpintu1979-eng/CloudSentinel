@@ -1,0 +1,8 @@
+{
+    "debug": true,
+    "https_enabled": false,
+    "password_auth": true,
+    "public_access": true,
+    "encryption_enabled": false,
+    "firewall_enabled": true
+}
