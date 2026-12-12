@@ -1,47 +1,50 @@
 """Rule-based checks for common cloud configuration misconfigurations."""
 
+REQUIRED_CONFIG_KEYS = (
+    "debug", "https_enabled", "password_auth",
+    "public_access", "encryption_enabled", "firewall_enabled",
+)
+
+
+def validate_config(config):
+    """Return errors for missing keys or values that are not booleans."""
+    if not isinstance(config, dict):
+        return ["Configuration must be a dictionary."]
+
+    errors = []
+    for key in REQUIRED_CONFIG_KEYS:
+        if key not in config:
+            errors.append(f"Missing required configuration key: '{key}'.")
+        elif type(config[key]) is not bool:
+            errors.append(
+                f"Configuration value for '{key}' must be True or False."
+            )
+    return errors
+
 
 def detect_misconfigurations(config):
-    """Return security findings detected in a sample cloud configuration.
+    """Return findings for a configuration that has passed validation."""
+    checks = (
+        ("debug", True, "Debug mode enabled", "MEDIUM",
+         "Disable debug mode in production environments."),
+        ("https_enabled", False, "HTTPS disabled", "HIGH",
+         "Require HTTPS for network communication."),
+        ("password_auth", True, "Password authentication enabled", "MEDIUM",
+         "Review authentication policy and use strong, protected authentication."),
+        ("public_access", True, "Public access enabled", "HIGH",
+         "Restrict public access to authorized users and services."),
+        ("encryption_enabled", False, "Encryption disabled", "HIGH",
+         "Enable encryption for stored data."),
+        ("firewall_enabled", False, "Firewall disabled", "HIGH",
+         "Enable and configure appropriate firewall rules."),
+    )
 
-    Expected configuration shape:
-    {
-        "storage": {"public_access": bool, "encryption": bool},
-        "network": {"https_enabled": bool},
-        "debug_mode": bool
-    }
-    """
     findings = []
-
-    storage = config.get("storage", {})
-    network = config.get("network", {})
-
-    if storage.get("public_access") is True:
-        findings.append({
-            "issue": "Public storage access",
-            "severity": "HIGH",
-            "recommendation": "Restrict storage access to authorized users and services.",
-        })
-
-    if storage.get("encryption") is False:
-        findings.append({
-            "issue": "Storage encryption disabled",
-            "severity": "HIGH",
-            "recommendation": "Enable encryption for stored data.",
-        })
-
-    if network.get("https_enabled") is False:
-        findings.append({
-            "issue": "HTTPS disabled",
-            "severity": "HIGH",
-            "recommendation": "Require HTTPS for network communication.",
-        })
-
-    if config.get("debug_mode") is True:
-        findings.append({
-            "issue": "Debug mode enabled",
-            "severity": "MEDIUM",
-            "recommendation": "Disable debug mode in production configurations.",
-        })
-
+    for key, unsafe_value, issue, severity, recommendation in checks:
+        if config[key] is unsafe_value:
+            findings.append({
+                "issue": issue,
+                "severity": severity,
+                "recommendation": recommendation,
+            })
     return findings
