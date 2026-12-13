@@ -29,8 +29,6 @@ def detect_misconfigurations(config):
          "Disable debug mode in production environments."),
         ("https_enabled", False, "HTTPS disabled", "HIGH",
          "Require HTTPS for network communication."),
-        ("password_auth", True, "Password authentication enabled", "MEDIUM",
-         "Review authentication policy and use strong, protected authentication."),
         ("public_access", True, "Public access enabled", "HIGH",
          "Restrict public access to authorized users and services."),
         ("encryption_enabled", False, "Encryption disabled", "HIGH",
@@ -47,4 +45,5 @@ def detect_misconfigurations(config):
                 "severity": severity,
                 "recommendation": recommendation,
             })
+
     return findings
