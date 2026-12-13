@@ -2,12 +2,17 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 
 from scanner.detection import detect_misconfigurations, validate_config
 
 
-# Safe sample configuration for local testing only.
-CONFIG = {
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = BASE_DIR / "config.json"
+REPORT_PATH = BASE_DIR / "report.json"
+
+# Used for local demonstration when config.json is not present.
+DEFAULT_CONFIG = {
     "debug": True,
     "https_enabled": False,
     "password_auth": True,
@@ -17,19 +22,39 @@ CONFIG = {
 }
 
 
+def load_config():
+    """Load configuration from config.json or use the demonstration sample."""
+    if not CONFIG_PATH.exists():
+        print("No config.json found. Using the default sample configuration.")
+        return DEFAULT_CONFIG.copy()
+
+    try:
+        with CONFIG_PATH.open("r", encoding="utf-8") as file:
+            return json.load(file)
+    except (json.JSONDecodeError, OSError) as error:
+        print(f"Configuration loading failed: {error}")
+        return None
+
+
 def generate_report(findings):
     """Print findings and return a severity summary."""
     counts = {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
 
     print("\n========== FINDINGS ==========\n")
+
     if not findings:
         print("No configured security issues detected.")
 
     for number, finding in enumerate(findings, start=1):
         severity = finding["severity"]
-        counts[severity] += 1
-        print(f"{number}. {finding['issue']}")
-        print(f"   Risk: {severity}")
+        if severity not in counts:
+            print(f"{number}. {finding['issue']}")
+            print(f"   Risk: UNKNOWN ({severity})")
+        else:
+            counts[severity] += 1
+            print(f"{number}. {finding['issue']}")
+            print(f"   Risk: {severity}")
+
         print(f"   Recommendation: {finding['recommendation']}\n")
 
     summary = {
@@ -47,28 +72,43 @@ def generate_report(findings):
     return summary
 
 
-def save_report(findings, summary, output_path="report.json"):
-    """Save findings and summary as JSON."""
+def save_report(findings, summary):
+    """Save findings and summary to report.json in the project directory."""
     report = {
         "project": "CloudSentinel Mini",
         "version": "0.3",
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": datetime.now().astimezone().isoformat(),
         "findings": findings,
         "summary": summary,
     }
-    with open(output_path, "w", encoding="utf-8") as file:
-        json.dump(report, file, indent=4)
-    print(f"\nReport saved as {output_path}")
+
+    try:
+        with REPORT_PATH.open("w", encoding="utf-8") as file:
+            json.dump(report, file, indent=4)
+        print(f"\nReport saved as {REPORT_PATH.name}")
+        return True
+    except OSError as error:
+        print(f"Could not save report: {error}")
+        return False
 
 
 def main():
+    """Run the CloudSentinel configuration scanner."""
     print("=" * 40)
     print("       CLOUDSENTINEL MINI")
     print("        SECURITY SCANNER")
     print("=" * 40)
 
+    print("\nLoading configuration...")
+    config = load_config()
+
+    if config is None:
+        print("Scan stopped because configuration could not be loaded.")
+        return
+
     print("\nValidating configuration...")
-    errors = validate_config(CONFIG)
+    errors = validate_config(config)
+
     if errors:
         print("\n========== CONFIGURATION ERRORS ==========")
         for error in errors:
@@ -78,9 +118,11 @@ def main():
 
     print("Configuration validation passed.")
     print("\nStarting configuration scan...")
-    findings = detect_misconfigurations(CONFIG)
+
+    findings = detect_misconfigurations(config)
     summary = generate_report(findings)
     save_report(findings, summary)
+
     print("\n========== SCAN COMPLETE ==========")
 
 
