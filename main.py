@@ -1,5 +1,6 @@
 """CloudSentinel Mini v0.4 command-line entry point."""
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -89,7 +90,6 @@ def save_report(findings, summary):
 
     try:
         with REPORT_PATH.open("w", encoding="utf-8") as file:
-            import json
             json.dump(report, file, indent=4)
 
         print(f"\nReport saved as {REPORT_PATH.name}")
