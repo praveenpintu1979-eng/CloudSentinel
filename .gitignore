@@ -20,9 +20,11 @@ htmlcov/
 # Local environment and secrets
 .env
 .env.*
+config.json
 
 # Generated scan output
 report.json
+scan_history/
 
 # Editors and operating systems
 .vscode/
