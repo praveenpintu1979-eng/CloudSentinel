@@ -38,8 +38,19 @@ class TestConfigValidation(unittest.TestCase):
 
 
 class TestDetection(unittest.TestCase):
-    def test_sample_config_has_five_findings(self):
-        self.assertEqual(len(detect_misconfigurations(VALID_CONFIG)), 5)
+    def test_sample_config_has_four_findings(self):
+        self.assertEqual(len(detect_misconfigurations(VALID_CONFIG)), 4)
+
+    def test_password_authentication_alone_is_not_flagged(self):
+        config = {
+            "debug": False,
+            "https_enabled": True,
+            "password_auth": True,
+            "public_access": False,
+            "encryption_enabled": True,
+            "firewall_enabled": True,
+        }
+        self.assertEqual(detect_misconfigurations(config), [])
 
     def test_safe_config_has_no_findings(self):
         safe_config = {
