@@ -1,9 +1,13 @@
-"""CloudSentinel Mini command-line entry point."""
+"""CloudSentinel Mini v0.4 command-line entry point."""
 
-import json
 from datetime import datetime
 from pathlib import Path
 
+from scanner.config_loader import (
+    ConfigFileNotFoundError,
+    ConfigLoadError,
+    load_config as load_json_config,
+)
 from scanner.detection import detect_misconfigurations, validate_config
 
 
@@ -23,15 +27,15 @@ DEFAULT_CONFIG = {
 
 
 def load_config():
-    """Load configuration from config.json or use the demonstration sample."""
-    if not CONFIG_PATH.exists():
+    """Load config.json, falling back to the built-in demo configuration."""
+    try:
+        return load_json_config(CONFIG_PATH)
+
+    except ConfigFileNotFoundError:
         print("No config.json found. Using the default sample configuration.")
         return DEFAULT_CONFIG.copy()
 
-    try:
-        with CONFIG_PATH.open("r", encoding="utf-8") as file:
-            return json.load(file)
-    except (json.JSONDecodeError, OSError) as error:
+    except ConfigLoadError as error:
         print(f"Configuration loading failed: {error}")
         return None
 
@@ -47,13 +51,14 @@ def generate_report(findings):
 
     for number, finding in enumerate(findings, start=1):
         severity = finding["severity"]
-        if severity not in counts:
-            print(f"{number}. {finding['issue']}")
-            print(f"   Risk: UNKNOWN ({severity})")
-        else:
+
+        if severity in counts:
             counts[severity] += 1
             print(f"{number}. {finding['issue']}")
             print(f"   Risk: {severity}")
+        else:
+            print(f"{number}. {finding['issue']}")
+            print(f"   Risk: UNKNOWN ({severity})")
 
         print(f"   Recommendation: {finding['recommendation']}\n")
 
@@ -73,10 +78,10 @@ def generate_report(findings):
 
 
 def save_report(findings, summary):
-    """Save findings and summary to report.json in the project directory."""
+    """Save scan results to report.json in the project directory."""
     report = {
         "project": "CloudSentinel Mini",
-        "version": "0.3",
+        "version": "0.4",
         "timestamp": datetime.now().astimezone().isoformat(),
         "findings": findings,
         "summary": summary,
@@ -84,9 +89,12 @@ def save_report(findings, summary):
 
     try:
         with REPORT_PATH.open("w", encoding="utf-8") as file:
+            import json
             json.dump(report, file, indent=4)
+
         print(f"\nReport saved as {REPORT_PATH.name}")
         return True
+
     except OSError as error:
         print(f"Could not save report: {error}")
         return False
