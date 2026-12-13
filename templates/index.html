@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1220">
+  <title>CloudSentinel | Security Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="brand-mark">C</span>
+        <span>Cloud<span class="brand-accent">Sentinel</span><small>MINI SECURITY CONSOLE</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <a class="nav-link active" href="/">▦ <span>Overview</span></a>
+      <a class="nav-link" href="#findings">⌁ <span>Findings</span></a>
+      <a class="nav-link" href="#history">◷ <span>Scan history</span></a>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span>
+        <span>Local scanner</span>
+        <small>v0.4</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">SECURITY / OVERVIEW</p>
+          <h1>Security overview</h1>
+          <p class="subtitle">A clear view of your latest configuration scan.</p>
+        </div>
+        <button id="scan-button" class="scan-button" type="button">
+          <span aria-hidden="true">↻</span> Run new scan
+        </button>
+      </header>
+
+      <div id="notice" class="notice" role="status" aria-live="polite">
+        Loading latest scan…
+      </div>
+
+      <section class="metrics" aria-label="Scan summary">
+        <article class="metric-card total-card">
+          <div class="metric-top"><span>Total findings</span><span class="metric-icon">⌁</span></div>
+          <strong id="total-count">—</strong>
+          <small>Detected configuration issues</small>
+        </article>
+        <article class="metric-card">
+          <div class="metric-top"><span>High severity</span><span class="severity-dot high"></span></div>
+          <strong id="high-count">—</strong>
+          <small>Needs priority review</small>
+        </article>
+        <article class="metric-card">
+          <div class="metric-top"><span>Medium severity</span><span class="severity-dot medium"></span></div>
+          <strong id="medium-count">—</strong>
+          <small>Review recommended</small>
+        </article>
+        <article class="metric-card">
+          <div class="metric-top"><span>Low severity</span><span class="severity-dot low"></span></div>
+          <strong id="low-count">—</strong>
+          <small>Informational risk</small>
+        </article>
+      </section>
+
+      <section class="panel" id="findings">
+        <div class="panel-heading">
+          <div><p class="eyebrow">LATEST RESULTS</p><h2>Security findings</h2></div>
+          <span id="scan-version" class="version-tag">CloudSentinel v0.4</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ISSUE</th><th>SEVERITY</th><th>RECOMMENDATION</th></tr></thead>
+            <tbody id="findings-body">
+              <tr><td colspan="3" class="empty-state">No scan report loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel history-panel" id="history">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ACTIVITY</p><h2>Recent scan history</h2></div>
+          <span class="muted-label">Latest 10 dashboard scans</span>
+        </div>
+        <div id="history-list" class="history-list">
+          <p class="empty-state">No dashboard scans recorded yet.</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>CloudSentinel Mini · Defensive configuration scanner</span>
+        <span>Local prototype · Not a full cloud assessment</span>
+      </footer>
+    </main>
+  </div>
+  <script>
+    const notice = document.getElementById("notice");
+    const scanButton = document.getElementById("scan-button");
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function setNotice(message, isError = false) {
+      notice.textContent = message;
+      notice.className = isError ? "notice error" : "notice";
+    }
+
+    function renderReport(report) {
+      const summary = report.summary || {};
+      document.getElementById("total-count").textContent = summary.total ?? 0;
+      document.getElementById("high-count").textContent = summary.high ?? 0;
+      document.getElementById("medium-count").textContent = summary.medium ?? 0;
+      document.getElementById("low-count").textContent = summary.low ?? 0;
+      document.getElementById("scan-version").textContent =
+        "CloudSentinel v" + escapeHtml(report.version || "unknown");
+
+      const findings = Array.isArray(report.findings) ? report.findings : [];
+      const body = document.getElementById("findings-body");
+      if (!findings.length) {
+        body.innerHTML = '<tr><td colspan="3" class="empty-state">No configured security issues detected.</td></tr>';
+        return;
+      }
+      body.innerHTML = findings.map(item => {
+        const severity = String(item.severity || "unknown").toLowerCase();
+        return '<tr><td class="issue-name">' + escapeHtml(item.issue) +
+          '</td><td><span class="severity-pill ' + escapeHtml(severity) + '">' +
+          escapeHtml(item.severity) + '</span></td><td>' +
+          escapeHtml(item.recommendation) + '</td></tr>';
+      }).join("");
+    }
+
+    function renderHistory(items) {
+      const target = document.getElementById("history-list");
+      if (!items.length) {
+        target.innerHTML = '<p class="empty-state">No dashboard scans recorded yet. Run a scan to start your history.</p>';
+        return;
+      }
+      target.innerHTML = items.map(item => {
+        const summary = item.summary || {};
+        return '<div class="history-row"><div><strong>Configuration scan</strong>' +
+          '<small>' + escapeHtml(item.timestamp || "Timestamp unavailable") +
+          '</small></div><div class="history-count">' +
+          escapeHtml(summary.total ?? 0) + ' findings</div></div>';
+      }).join("");
+    }
+
+    async function loadDashboard() {
+      try {
+        const [reportResponse, historyResponse] = await Promise.all([
+          fetch("/api/report"), fetch("/api/history")
+        ]);
+        const reportData = await reportResponse.json();
+        const historyData = await historyResponse.json();
+        if (!reportResponse.ok) throw new Error(reportData.error || "Could not load report.");
+        if (reportData.available) {
+          renderReport(reportData.report);
+          setNotice("Latest report loaded successfully.");
+        } else {
+          setNotice("No report yet. Run your first scan to populate the dashboard.");
+        }
+        renderHistory(historyData.history || []);
+      } catch (error) {
+        setNotice(error.message, true);
+      }
+    }
+
+    scanButton.addEventListener("click", async () => {
+      scanButton.disabled = true;
+      scanButton.textContent = "Scanning…";
+      setNotice("Running the local CloudSentinel scanner…");
+      try {
+        const response = await fetch("/api/scan", { method: "POST" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Scan failed.");
+        renderReport(data.report);
+        await loadDashboard();
+        setNotice("Scan completed. Latest results are displayed.");
+      } catch (error) {
+        setNotice(error.message, true);
+      } finally {
+        scanButton.disabled = false;
+        scanButton.innerHTML = '<span aria-hidden="true">↻</span> Run new scan';
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
