@@ -1,257 +1,189 @@
-# CloudSentinel Mini: Terminal Commands
+# CloudSentinel: Terminal Commands
 
-This guide explains how to operate CloudSentinel Mini v0.3 from Android, Windows, and macOS terminals.
+This guide covers running CloudSentinel v0.4, checking its tests, and viewing its JSON report.
 
-## 1. Open the project folder
+## 1. Open the project root
 
-First, download the repository ZIP from GitHub and extract it. The commands below assume the extracted folder is named `CloudSentinel_v0.3` and contains a nested `CloudSentinel` folder. If your folder names differ, adjust the path.
+The project root is the folder containing `main.py`, `config.json`, `scanner/`, and `tests/`.
 
-The project root is the folder containing `main.py`, `README.md`, `scanner/`, and `tests/`.
+### Android (Pydroid terminal)
 
-### Android (Pydroid 3)
-
-Open Pydroid Terminal and run:
+If you are using the v0.4 folder downloaded for this project, run:
 
 ```bash
-cd /storage/emulated/0/Download/CloudSentinel_v0.3/CloudSentinel
+cd "/storage/emulated/0/Download/CloudSentinel-feature-v0.4-config-engine/CloudSentinel-feature-v0.4-config-engine"
 ```
 
-### Windows (PowerShell)
+If your folder is stored elsewhere, change the path to its actual location.
 
-Open PowerShell and run:
+### Windows PowerShell
 
 ```powershell
-cd "$HOME\Downloads\CloudSentinel_v0.3\CloudSentinel"
+cd "$HOME\Downloads\CloudSentinel"
 ```
 
-If you use Command Prompt (cmd.exe), run:
-
-```bat
-cd /d "%USERPROFILE%\Downloads\CloudSentinel_v0.3\CloudSentinel"
-```
-
-### macOS (Terminal)
-
-Open Terminal and run:
+### macOS
 
 ```bash
-cd "$HOME/Downloads/CloudSentinel_v0.3/CloudSentinel"
+cd "$HOME/Downloads/CloudSentinel"
 ```
 
-If you extracted the ZIP somewhere else, use that folder's actual path. On macOS, you can drag the extracted project folder into the Terminal window to insert its path.
+## 2. Confirm the project root
 
-## 2. Confirm that you are in the project root
-
-### Android and macOS
+On Android or macOS:
 
 ```bash
 pwd
 ls
 ```
 
-### Windows PowerShell
+On Windows PowerShell:
 
 ```powershell
 Get-Location
 Get-ChildItem
 ```
 
-### Windows Command Prompt
+You should see `main.py`, `config.json`, `scanner`, and `tests`. If you do not, navigate to the correct folder before running the commands below.
 
-```bat
-cd
-dir
+## 3. Check Python
+
+Android (Pydroid):
+
+```bash
+python --version
 ```
 
-You should see `main.py`, `README.md`, `scanner`, and `tests`. If you only see a folder named `CloudSentinel`, enter it with:
-
-```text
-cd CloudSentinel
-```
-
-Run the directory-listing command again to confirm.
-
-## 3. Check that Python is installed
-
-### Android (Pydroid 3)
-
-Python is provided by the Pydroid environment. Use `python` in its terminal.
-
-### Windows
-
-In PowerShell or Command Prompt, try:
+Windows:
 
 ```powershell
 py --version
 ```
 
-If the Python launcher is unavailable, try:
+If `py` is unavailable, try `python --version`.
 
-```powershell
-python --version
-```
-
-Use `py` or `python` below, depending on which command works on your computer.
-
-### macOS
-
-Try:
+macOS:
 
 ```bash
 python3 --version
 ```
 
-Use `python3` for the commands below.
+Use the Python command that works in your environment for the remaining steps.
 
 ## 4. Run the unit tests
 
-Run the test command from the project root.
+Run from the project root.
 
-### Android (Pydroid 3)
+Android:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-### Windows (PowerShell or Command Prompt)
-
-If `py` works:
+Windows:
 
 ```powershell
 py -m unittest discover -s tests -v
 ```
 
-Otherwise:
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-### macOS (Terminal)
+macOS:
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-A successful run for the current v0.3 test suite should end with output similar to:
+A successful run ends with `OK`. The test suite covers configuration loading, validation, and detection behavior. If a test fails, inspect the failure output before changing code.
 
-```text
-Ran 6 tests
-OK
-```
+## 5. Run CloudSentinel
 
-The exact runtime may differ. If a test fails, read the failure details before changing code.
-
-## 5. Run the scanner
-
-Run this from the project root.
-
-### Android (Pydroid 3)
+Android:
 
 ```bash
 python main.py
 ```
 
-### Windows
-
-Use the Python command that worked on your computer:
+Windows:
 
 ```powershell
 py main.py
 ```
 
-Or:
-
-```powershell
-python main.py
-```
-
-### macOS
+macOS:
 
 ```bash
 python3 main.py
 ```
 
-The program validates its built-in sample configuration, runs the configured checks, prints findings, and writes a report to `report.json` in the project root.
+Run the scanner from the project root. It reads the project's configuration and writes its generated report to `report.json`.
 
-## 6. Validate and view the JSON report
+## 6. Validate and view the report
 
-Run this after the scanner has completed.
+After running the scanner, validate the JSON report.
 
-### Android (Pydroid 3)
-
-Validate:
+Android:
 
 ```bash
 python -m json.tool report.json
 ```
 
-View the file:
+To display it:
 
 ```bash
 cat report.json
 ```
 
-### Windows (PowerShell)
-
-Validate:
+Windows:
 
 ```powershell
 py -m json.tool report.json
-```
-
-View the file:
-
-```powershell
 Get-Content report.json
 ```
 
-If you use `python` instead of `py`, replace `py` with `python`.
-
-### Windows (Command Prompt)
-
-Validate:
-
-```bat
-py -m json.tool report.json
-```
-
-View the file:
-
-```bat
-type report.json
-```
-
-### macOS (Terminal)
-
-Validate:
+macOS:
 
 ```bash
 python3 -m json.tool report.json
-```
-
-View the file:
-
-```bash
 cat report.json
 ```
 
-If the JSON is valid, Python prints a formatted version. If it is invalid, Python reports a parsing error.
+If the JSON is valid, the command prints a formatted version. If it is invalid, Python reports a parsing error.
 
 ## 7. Useful navigation commands
 
-| Purpose | Android / macOS / PowerShell | Windows Command Prompt |
-| --- | --- | --- |
-| Show current folder | `pwd` (PowerShell: `Get-Location`) | `cd` |
-| List files | `ls` (PowerShell: `Get-ChildItem`) | `dir` |
-| Enter a folder | `cd folder_name` | `cd folder_name` |
-| Move up one folder | `cd ..` | `cd ..` |
-| Display a text file | `cat filename` (PowerShell: `Get-Content filename`) | `type filename` |
-| Clear the terminal | `clear` (PowerShell: `Clear-Host`) | `cls` |
+| Purpose | Command |
+| --- | --- |
+| Show current directory | `pwd` |
+| List files | `ls` |
+| Enter a directory | `cd folder_name` |
+| Move up one directory | `cd ..` |
+| Display a text file | `cat filename` |
+| Clear terminal | `clear` |
 
-## 8. Optional Git commands
+In Windows PowerShell, use `Get-Location`, `Get-ChildItem`, `Get-Content filename`, and `Clear-Host` for the equivalent operations.
 
-These commands are for an environment where Git is installed and configured. Git is not required to run the scanner.
+## 8. Common problems
+
+### `python: command not found`
+
+Check which Python command is available in your environment. Pydroid normally uses `python`; Windows may use `py` or `python`; macOS commonly uses `python3`.
+
+### `No such file or directory: main.py`
+
+You are not in the project root. Run `pwd` and `ls`, then navigate to the directory that contains `main.py`.
+
+### `ModuleNotFoundError: No module named 'scanner'`
+
+Run the command from the project root. Do not run `main.py` from inside the `scanner/` or `tests/` directory.
+
+### Configuration loading or validation errors
+
+Check that the configuration file exists, contains valid JSON, includes all six required keys, and uses JSON Boolean values (`true` or `false`) rather than quoted strings such as `"true"`.
+
+The required keys are `debug`, `https_enabled`, `password_auth`, `public_access`, `encryption_enabled`, and `firewall_enabled`.
+
+## 9. Optional Git commands
+
+Git is not required to run CloudSentinel. These commands only work if Git is installed and configured.
 
 Check the working tree:
 
@@ -259,64 +191,17 @@ Check the working tree:
 git status
 ```
 
-See recent commits:
+View recent commits:
 
 ```bash
 git log --oneline -5
 ```
 
-After intentionally editing and testing files, stage and commit your changes:
-
-```bash
-git add main.py scanner/ tests/ README.md
-git commit -m "Describe the change"
-```
-
-Check the current branch and remote before pushing:
-
-```bash
-git branch --show-current
-git remote -v
-git push
-```
-
-If Git is not installed or configured, use GitHub's website or install Git using its official documentation. Never put a GitHub password or access token in a source file or public repository.
-
-## 9. Common problems
-
-### `python: command not found` or Python is not recognized
-
-Your environment may use a different Python command. Check the relevant command for your operating system:
-
-- Android (Pydroid): `python --version`
-- Windows: `py --version`, then `python --version`
-- macOS: `python3 --version`
-
-Use the command that works consistently in your environment.
-
-### `No such file or directory: main.py` or file not found
-
-You are probably not in the project root. Check your current folder and list its contents, then navigate to the folder containing `main.py`.
-
-### `ModuleNotFoundError: No module named 'scanner'`
-
-Run the program from the project root, not from inside the `scanner/` or `tests/` folder.
-
-### Tests cannot be discovered
-
-Confirm that the `tests/` folder exists and run the test command from the project root.
-
-## 10. Scope of v0.3
-
-CloudSentinel Mini v0.3 is an early-stage, rule-based learning prototype. It checks a sample configuration defined in `main.py`. The `sample_config.json` file is an example and is not loaded by this version.
-
-This version does not connect to AWS, Azure, Google Cloud, or live cloud accounts. Its findings are not a substitute for a professional security assessment.
+Never commit passwords, access tokens, private keys, or other secrets. Keep generated reports and local-only secrets out of public commits.
 
 ## Recommended verification sequence
 
-Run these commands in order from the project root, using the Python command for your operating system:
-
-### Android
+Run these commands from the project root, using the Python command for your operating system:
 
 ```bash
 python -m unittest discover -s tests -v
@@ -324,20 +209,4 @@ python main.py
 python -m json.tool report.json
 ```
 
-### Windows
-
-```powershell
-py -m unittest discover -s tests -v
-py main.py
-py -m json.tool report.json
-```
-
-If `py` is unavailable, use `python` instead.
-
-### macOS
-
-```bash
-python3 -m unittest discover -s tests -v
-python3 main.py
-python3 -m json.tool report.json
-```
+CloudSentinel v0.4 is an educational rule-based prototype. It does not connect to live cloud accounts. Only assess configurations and systems you own or are authorized to review.
