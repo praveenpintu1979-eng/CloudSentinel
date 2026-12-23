@@ -1,9 +1,10 @@
-"""CloudSentinel Mini command-line entry point."""
+"""CloudSentinel Mini command-line entry point (v0.4)."""
 
 import json
 from datetime import datetime
 from pathlib import Path
 
+from scanner.config_loader import ConfigLoadError, load_config
 from scanner.detection import detect_misconfigurations, validate_config
 
 
@@ -11,7 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
 REPORT_PATH = BASE_DIR / "report.json"
 
-# Used for local demonstration when config.json is not present.
+# Demonstration settings are used only when config.json is absent.
 DEFAULT_CONFIG = {
     "debug": True,
     "https_enabled": False,
@@ -22,16 +23,20 @@ DEFAULT_CONFIG = {
 }
 
 
-def load_config():
-    """Load configuration from config.json or use the demonstration sample."""
-    if not CONFIG_PATH.exists():
-        print("No config.json found. Using the default sample configuration.")
-        return DEFAULT_CONFIG.copy()
+def load_configuration():
+    """Load config.json through the dedicated loader.
 
+    If no file exists, use a clearly labelled demonstration configuration.
+    If a file exists but is invalid or unreadable, stop instead of silently
+    scanning with fallback settings.
+    """
     try:
-        with CONFIG_PATH.open("r", encoding="utf-8") as file:
-            return json.load(file)
-    except (json.JSONDecodeError, OSError) as error:
+        return load_config(CONFIG_PATH)
+    except ConfigLoadError as error:
+        if not CONFIG_PATH.exists():
+            print("No config.json found. Using the default sample configuration.")
+            return DEFAULT_CONFIG.copy()
+
         print(f"Configuration loading failed: {error}")
         return None
 
@@ -76,7 +81,7 @@ def save_report(findings, summary):
     """Save findings and summary to report.json in the project directory."""
     report = {
         "project": "CloudSentinel Mini",
-        "version": "0.3",
+        "version": "0.4",
         "timestamp": datetime.now().astimezone().isoformat(),
         "findings": findings,
         "summary": summary,
@@ -97,10 +102,11 @@ def main():
     print("=" * 40)
     print("       CLOUDSENTINEL MINI")
     print("        SECURITY SCANNER")
+    print("             v0.4")
     print("=" * 40)
 
     print("\nLoading configuration...")
-    config = load_config()
+    config = load_configuration()
 
     if config is None:
         print("Scan stopped because configuration could not be loaded.")
