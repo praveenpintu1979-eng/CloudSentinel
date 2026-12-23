@@ -1,36 +1,83 @@
-# CloudSentinel Mini
+# CloudSentinel
 
-A Python-based defensive configuration scanner for common security misconfigurations.
+A Python-based defensive scanner for identifying common cloud-configuration security misconfigurations.
 
-## Version 0.3
+## Version 0.4: Configuration Engine
 
-Version 0.3 adds configuration validation before scanning. The scanner requires six keys: `debug`, `https_enabled`, `password_auth`, `public_access`, `encryption_enabled`, and `firewall_enabled`. Every value must be a Boolean (`true` or `false` in JSON). Missing or invalid values stop the scan and are reported.
+Version 0.4 introduces a configuration-loading component and validates configuration data before running the detection rules.
 
-## Checks
+The scanner expects these six Boolean configuration keys:
 
-- Debug mode enabled
-- HTTPS disabled
-- Password authentication enabled
-- Public access enabled
-- Encryption disabled
-- Firewall disabled
+- `debug`
+- `https_enabled`
+- `password_auth`
+- `public_access`
+- `encryption_enabled`
+- `firewall_enabled`
 
-These are basic rule-based checks, not a complete cloud security assessment. Password authentication is not automatically insecure; its risk depends on the authentication design and controls.
+Missing keys and non-Boolean values are reported as configuration errors. A configuration must pass validation before it is scanned.
 
-## Run
+## Detection rules
+
+CloudSentinel currently checks for five conditions:
+
+| Check | Finding severity |
+| --- | --- |
+| Debug mode enabled | MEDIUM |
+| HTTPS disabled | HIGH |
+| Public access enabled | HIGH |
+| Encryption disabled | HIGH |
+| Firewall disabled | HIGH |
+
+The `password_auth` setting is validated as a Boolean, but is not automatically treated as a vulnerability. Password-based authentication can be appropriate when supported by suitable controls, so its risk needs context.
+
+## Project structure
+
+```text
+CloudSentinel/
+├── main.py
+├── config.json
+├── sample_config.json
+├── scanner/
+│   ├── config_loader.py
+│   └── detection.py
+├── tests/
+│   ├── test_config_loader.py
+│   └── test_detection.py
+├── README.md
+└── TERMINAL_COMMANDS.md
+```
+
+## Run CloudSentinel
+
+Run commands from the project root, the directory containing `main.py`.
+
+Check your Python installation:
+
+```bash
+python --version
+```
+
+Run the scanner:
 
 ```bash
 python main.py
 ```
 
-The scanner currently uses a hardcoded sample configuration in `main.py` and writes its generated report to `report.json`. The included `sample_config.json` documents the expected configuration shape; v0.3 does not yet load this file. Loading external configuration files is planned for a future version.
+CloudSentinel reads its configuration from the project configuration file and produces a local JSON report named `report.json`.
 
-## Tests
+The included `sample_config.json` provides an example of the expected configuration structure. Keep the required keys and Boolean value types when preparing a configuration.
+
+## Run the tests
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
+Tests cover configuration loading, configuration validation, and detection behavior.
+
 ## Scope and safety
 
-This version scans only a local sample configuration. It does not connect to AWS, Azure, Google Cloud, or live infrastructure. Use it as a learning prototype and assess only configurations you are authorized to review.
+CloudSentinel is an educational, rule-based prototype. It does not connect to AWS, Azure, Google Cloud, or live infrastructure, and it does not perform a complete cloud security assessment.
+
+Only scan configurations and systems you own or are explicitly authorized to assess. Review findings in context before making security changes.
